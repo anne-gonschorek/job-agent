@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Job Agent
 
-## Getting Started
+Built this when I got tired of reformatting my CV from scratch for every application and starting every cover letter at zero.
 
-First, run the development server:
+It uses Claude to handle the repetitive parts: CV tailoring to the job description, first-draft cover letters, interview prep, fit scoring. Track everything in a dashboard. The materials are starting points, not finished copy.
+
+Built with Next.js. Used to apply for jobs. Including the one that led to building this.
+
+## What it does
+
+- **Dashboard:** every application, its status, and what you need to do next
+- **CV tailoring:** paste a job description, get your CV rewritten to match it
+- **Cover letters:** first drafts in seconds, ready for you to shape
+- **Interview prep:** likely questions based on the actual role
+- **Fit scoring:** honest read on how well your background matches the requirements
+
+## Requirements
+
+- Node.js 18+
+- An [Anthropic API key](https://console.anthropic.com/) (the thing that makes it smart)
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/anne-gonschorek/job-agent.git
+cd job-agent
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Add a `.env.local` file:
+```
+ANTHROPIC_API_KEY=your_key_here
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Then:
+```bash
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000). You're in.
 
-## Learn More
+## Deploy
 
-To learn more about Next.js, take a look at the following resources:
+One-click on Vercel. Add your `ANTHROPIC_API_KEY` as an environment variable and it just works.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/anne-gonschorek/job-agent)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Stack
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js · TypeScript · Claude API
