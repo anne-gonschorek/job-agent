@@ -6,6 +6,8 @@ It uses Claude to handle the repetitive parts: CV tailoring to the job descripti
 
 Built with Next.js. Used to apply for jobs. Including the one that led to building this.
 
+**[Live demo](https://job-agent-sooty.vercel.app/profile)**
+
 ## What it does
 
 - **Dashboard:** every application, its status, and what you need to do next
