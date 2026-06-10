@@ -26,6 +26,7 @@ export interface UserProfile {
   education: Education[]
   skills: string[]
   rawCV: string
+  language?: string // BCP-47 language tag detected from the CV, e.g. "de", "nl", "en"
   voiceNotes?: string // Claude's analysis of writing style/voice across applications
   updatedAt: string
 }
@@ -37,6 +38,7 @@ export interface JobAd {
   location?: string
   requirements?: string[]
   niceToHave?: string[]
+  language?: string // BCP-47 tag detected from the job ad text
 }
 
 export type ApplicationStatus =

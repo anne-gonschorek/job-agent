@@ -28,8 +28,11 @@ export async function parseCV(rawText: string): Promise<Omit<UserProfile, 'rawCV
   "summary": string,
   "experience": [{ "company": string, "role": string, "startDate": string, "endDate": string | null, "current": boolean, "achievements": string[] }],
   "education": [{ "institution": string, "degree": string, "field": string | null, "startYear": string | null, "endYear": string | null }],
-  "skills": string[]
+  "skills": string[],
+  "language": string
 }
+
+For "language": detect the primary language of the CV and return its BCP-47 tag (e.g. "en", "de", "nl", "fr", "es"). Base this on the language the CV is written in, not the candidate's nationality.
 
 CV text:
 ${rawText}`,
@@ -39,6 +42,26 @@ ${rawText}`,
 
   const text = response.content[0].type === 'text' ? response.content[0].text : ''
   return parseJSON(text)
+}
+
+function languageInstruction(language?: string, rawCV?: string): string {
+  // If no stored language tag but we have raw CV text, fall back to "match the CV language"
+  if (!language) {
+    if (!rawCV?.trim()) return ''
+    // Generic instruction: mirror the language the CV was written in
+    return `\nLANGUAGE: The candidate's CV is provided below. Detect the language it is written in and write ALL output — CV, cover letter, key match points, tailoring notes — in that same language. Do not switch languages.\n`
+  }
+  if (language === 'en') return ''
+  // Map common BCP-47 tags to full language names for the model
+  const names: Record<string, string> = {
+    de: 'German', nl: 'Dutch', fr: 'French', es: 'Spanish', it: 'Italian',
+    pt: 'Portuguese', pl: 'Polish', sv: 'Swedish', da: 'Danish', no: 'Norwegian',
+    fi: 'Finnish', cs: 'Czech', hu: 'Hungarian', ro: 'Romanian', tr: 'Turkish',
+    ru: 'Russian', uk: 'Ukrainian', ar: 'Arabic', zh: 'Chinese', ja: 'Japanese',
+    ko: 'Korean',
+  }
+  const langName = names[language] ?? language
+  return `\nLANGUAGE: Write ALL output in ${langName}. This includes every sentence of the CV, every sentence of the cover letter, all key match points, and all tailoring notes. Do not switch to English or any other language at any point.\n`
 }
 
 export async function analyseJobAd(rawText: string): Promise<Omit<JobAd, 'rawText'>> {
@@ -55,8 +78,11 @@ export async function analyseJobAd(rawText: string): Promise<Omit<JobAd, 'rawTex
   "role": string | null,
   "location": string | null,
   "requirements": string[],
-  "niceToHave": string[]
+  "niceToHave": string[],
+  "language": string
 }
+
+For "language": detect the primary language the job ad is written in and return its BCP-47 tag (e.g. "en", "de", "nl", "fr"). Base this on the language of the ad text itself.
 
 Job ad:
 ${rawText}`,
@@ -288,8 +314,14 @@ export async function generateApplication(
   profile: UserProfile,
   jobAd: JobAd
 ): Promise<ApplicationOutput> {
-  const systemPrompt = `You are an expert career coach, CV writer, and positioning strategist. You know this person's background deeply and write in their authentic voice.
+  // Use job ad language only when it explicitly differs from the CV language.
+  // Otherwise stay in the CV language — never translate unless the job forces it.
+  const outputLanguage = (jobAd.language && jobAd.language !== profile.language)
+    ? jobAd.language
+    : profile.language
 
+  const systemPrompt = `You are an expert career coach, CV writer, and positioning strategist. You know this person's background deeply and write in their authentic voice.
+${languageInstruction(outputLanguage, profile.rawCV)}
 ${VOICE_RULES}
 
 ${POSITIONING_FRAMEWORK}
@@ -428,7 +460,7 @@ export async function regenerateSection(
 
   const systemPrompt = isCoverLetter
     ? `You are an expert cover letter writer. You will rewrite a cover letter based on specific feedback from the person it was written for.
-
+${languageInstruction(profile.language, profile.rawCV)}
 ${VOICE_RULES}
 
 ${COPY_FRAMEWORK}
@@ -440,7 +472,7 @@ Rules:
 - Never invent facts not in the profile
 - Return plain text only — no JSON, no markdown fences, no explanation`
     : `You are an expert CV writer. You will rewrite a tailored CV based on specific feedback from the person it was written for.
-
+${languageInstruction(profile.language, profile.rawCV)}
 ${VOICE_RULES}
 
 ${POSITIONING_FRAMEWORK}
@@ -513,7 +545,10 @@ export async function scoreApplication(
     model: MODEL,
     max_tokens: 2048,
     system: `You are a rigorous job-match evaluator. Your only job is to assess how well a candidate's profile matches a job description.
-
+${languageInstruction(
+  (jobAd.language && jobAd.language !== profile.language) ? jobAd.language : profile.language,
+  profile.rawCV
+)}
 CRITICAL RULES — violating these makes the score worthless:
 - Only mark a requirement as "met" if you can point to explicit, specific evidence in the profile: a named role, a named company, a concrete achievement, or a listed skill
 - "met" means the evidence directly addresses the requirement — not adjacent to it, not inferrable from it

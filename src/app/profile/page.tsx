@@ -28,29 +28,39 @@ export default function ProfilePage() {
   const handleFile = async (file: File) => {
     setParsing(true)
     setError('')
-    const form = new FormData()
-    form.append('file', file)
-    const res = await fetch('/api/parse-cv', { method: 'POST', body: form })
-    const data = await res.json()
-    if (data.error) { setError(data.error); setParsing(false); return }
-    setRawText(data.rawText)
-    setProfile({ ...data.parsed, rawCV: data.rawText, updatedAt: new Date().toISOString() })
-    setStep('review')
-    setParsing(false)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const res = await fetch('/api/parse-cv', { method: 'POST', body: form })
+      const data = await res.json()
+      if (data.error) { setError(data.error); return }
+      setRawText(data.rawText)
+      setProfile({ ...data.parsed, rawCV: data.rawText, updatedAt: new Date().toISOString() })
+      setStep('review')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong uploading the CV')
+    } finally {
+      setParsing(false)
+    }
   }
 
   const handleText = async () => {
     if (!rawText.trim()) return
     setParsing(true)
     setError('')
-    const form = new FormData()
-    form.append('text', rawText)
-    const res = await fetch('/api/parse-cv', { method: 'POST', body: form })
-    const data = await res.json()
-    if (data.error) { setError(data.error); setParsing(false); return }
-    setProfile({ ...data.parsed, rawCV: rawText, updatedAt: new Date().toISOString() })
-    setStep('review')
-    setParsing(false)
+    try {
+      const form = new FormData()
+      form.append('text', rawText)
+      const res = await fetch('/api/parse-cv', { method: 'POST', body: form })
+      const data = await res.json()
+      if (data.error) { setError(data.error); return }
+      setProfile({ ...data.parsed, rawCV: rawText, updatedAt: new Date().toISOString() })
+      setStep('review')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong parsing the CV')
+    } finally {
+      setParsing(false)
+    }
   }
 
   const handleSave = async () => {
